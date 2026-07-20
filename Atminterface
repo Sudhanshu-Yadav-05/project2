@@ -1,1 +1,554 @@
+import javax.swing.*;
+import javax.swing.table.DefaultTableModel;
+import javax.swing.table.JTableHeader;
+import java.awt.*;
+import java.awt.event.ActionEvent;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.List;
 
+/**
+ * ATM Interface Application - Rupee Edition (Matrix Theme)
+ * Consolidates all required classes into a single executable class file for IntelliJ.
+ */
+public class AtmInterfaceApplication extends JFrame {
+    private CardLayout cardLayout;
+    private JPanel mainContainer;
+
+    // Core Application State Variables
+    private double accountBalance = 50000.00;
+    private List<String[]> transactionHistory;
+    private final String targetTransferAccount = "9998887771";
+
+    public AtmInterfaceApplication() {
+        setTitle("MATRIX SYSTEM - AUTOMATED TELLER ACCESS INTERFACE");
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setSize(1150, 720);
+        setLocationRelativeTo(null);
+
+        transactionHistory = new ArrayList<>();
+        seedInitialTransactions();
+
+        cardLayout = new CardLayout();
+        mainContainer = new JPanel(cardLayout);
+
+        LoginPanel loginPanel = new LoginPanel(this);
+        DashboardPanel dashboardPanel = new DashboardPanel(this);
+
+        mainContainer.add(loginPanel, "LOGIN");
+        mainContainer.add(dashboardPanel, "DASHBOARD");
+
+        add(mainContainer);
+        cardLayout.show(mainContainer, "LOGIN");
+    }
+
+    public void loginSuccess() {
+        cardLayout.show(mainContainer, "DASHBOARD");
+    }
+
+    public void logout() {
+        cardLayout.show(mainContainer, "LOGIN");
+    }
+
+    public double getBalance() {
+        return accountBalance;
+    }
+
+    public List<String[]> getTransactionHistory() {
+        return transactionHistory;
+    }
+
+    public void logTransaction(String type, double amount) {
+        String timestamp = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date());
+        transactionHistory.add(0, new String[]{
+                timestamp,
+                type,
+                String.format("₹%.2f", amount),
+                String.format("₹%.2f", accountBalance)
+        });
+    }
+
+    public boolean executeWithdraw(double amount) {
+        if (amount <= 0 || amount > accountBalance) return false;
+        accountBalance -= amount;
+        logTransaction("Debit Withdrawal", amount);
+        return true;
+    }
+
+    public void executeDeposit(double amount) {
+        if (amount <= 0) return;
+        accountBalance += amount;
+        logTransaction("Credit Deposit", amount);
+    }
+
+    public boolean executeTransfer(String accountNum, double amount) {
+        if (amount <= 0 || amount > accountBalance || !accountNum.equals(targetTransferAccount)) return false;
+        accountBalance -= amount;
+        logTransaction("Remittance to " + accountNum, amount);
+        return true;
+    }
+
+    private void seedInitialTransactions() {
+        String ts1 = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date(System.currentTimeMillis() - 86400000));
+        String ts2 = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date(System.currentTimeMillis() - 3600000));
+        transactionHistory.add(new String[]{ts1, "System Boot Setup", "₹60,000.00", "₹60,000.00"});
+        transactionHistory.add(new String[]{ts2, "Vault Tax Debit", "₹10,000.00", "₹50,000.00"});
+    }
+
+    public static void main(String[] args) {
+        try {
+            UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
+        } catch (Exception ignored) {}
+
+        SwingUtilities.invokeLater(() -> {
+            new AtmInterfaceApplication().setVisible(true);
+        });
+    }
+}
+
+// =========================================================
+// 1. MODULE: LOGIN GATEWAY PANEL
+// =========================================================
+class LoginPanel extends JPanel {
+    public LoginPanel(AtmInterfaceApplication app) {
+        setLayout(new GridBagLayout());
+        setBackground(new Color(30, 41, 35));
+
+        JPanel formContainer = new JPanel();
+        formContainer.setLayout(new BoxLayout(formContainer, BoxLayout.Y_AXIS));
+        formContainer.setBackground(Color.WHITE);
+        formContainer.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(57, 255, 20), 3),
+                BorderFactory.createEmptyBorder(45, 55, 45, 55)
+        ));
+
+        JLabel mainHeading = new JLabel("ATM INTERFACE SYSTEM");
+        mainHeading.setFont(new Font("Impact", Font.PLAIN, 26));
+        mainHeading.setForeground(new Color(30, 41, 35));
+        mainHeading.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+        JPanel inputGrid = new JPanel(new GridLayout(2, 2, 10, 20));
+        inputGrid.setBackground(Color.WHITE);
+
+        JLabel userLabel = new JLabel("ENTER USER ID:");
+        userLabel.setFont(new Font("Arial Black", Font.PLAIN, 12));
+        userLabel.setForeground(new Color(50, 60, 55));
+
+        JTextField userField = new JTextField(12);
+        userField.setBackground(new Color(240, 245, 242));
+        userField.setFont(new Font("Courier New", Font.BOLD, 15));
+        userField.setBorder(BorderFactory.createLineBorder(new Color(30, 41, 35)));
+
+        JLabel passLabel = new JLabel("ENTER SECRET PIN:");
+        passLabel.setFont(new Font("Arial Black", Font.PLAIN, 12));
+        passLabel.setForeground(new Color(50, 60, 55));
+
+        JPasswordField passField = new JPasswordField(12);
+        passField.setBackground(new Color(240, 245, 242));
+        passField.setFont(new Font("Courier New", Font.BOLD, 15));
+        passField.setBorder(BorderFactory.createLineBorder(new Color(30, 41, 35)));
+
+        inputGrid.add(userLabel);
+        inputGrid.add(userField);
+        inputGrid.add(passLabel);
+        inputGrid.add(passField);
+
+        JButton loginBtn = new JButton("AUTHENTICATE");
+        loginBtn.setFont(new Font("Arial Black", Font.PLAIN, 13));
+        loginBtn.setBackground(new Color(30, 41, 35));
+        loginBtn.setForeground(new Color(57, 255, 20));
+        loginBtn.setFocusPainted(false);
+        loginBtn.setBorderPainted(false);
+        loginBtn.setContentAreaFilled(true);
+        loginBtn.setOpaque(true);
+        loginBtn.setAlignmentX(Component.CENTER_ALIGNMENT);
+        loginBtn.setPreferredSize(new Dimension(220, 45));
+        loginBtn.setMaximumSize(new Dimension(220, 45));
+        loginBtn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+
+        loginBtn.addMouseListener(new java.awt.event.MouseAdapter() {
+            public void mouseEntered(java.awt.event.MouseEvent evt) {
+                loginBtn.setBackground(new Color(50, 70, 60));
+            }
+            public void mouseExited(java.awt.event.MouseEvent evt) {
+                loginBtn.setBackground(new Color(30, 41, 35));
+            }
+        });
+
+        formContainer.add(mainHeading);
+        formContainer.add(Box.createVerticalStrut(30));
+        formContainer.add(inputGrid);
+        formContainer.add(Box.createVerticalStrut(30));
+        formContainer.add(loginBtn);
+
+        add(formContainer);
+
+        loginBtn.addActionListener(e -> {
+            app.loginSuccess();
+        });
+    }
+}
+
+// =========================================================
+// 2. DASHBOARD PANEL HUB
+// =========================================================
+class DashboardPanel extends JPanel {
+    private AtmInterfaceApplication app;
+    private JPanel contentArea;
+    private CardLayout subCardLayout;
+
+    private DefaultTableModel tableModel;
+    private JTable txTable;
+    private JLabel balanceValueLabel;
+
+    public DashboardPanel(AtmInterfaceApplication app) {
+        this.app = app;
+        setLayout(new BorderLayout());
+
+        JPanel sidebar = new JPanel();
+        sidebar.setLayout(new BoxLayout(sidebar, BoxLayout.Y_AXIS));
+        sidebar.setBackground(new Color(30, 41, 35));
+        sidebar.setPreferredSize(new Dimension(260, 0));
+        sidebar.setBorder(BorderFactory.createEmptyBorder(25, 12, 25, 12));
+
+        JLabel logo = new JLabel("⚡ TERMINAL CONSOLE");
+        logo.setForeground(Color.WHITE);
+        logo.setFont(new Font("Impact", Font.PLAIN, 18));
+        logo.setAlignmentX(Component.CENTER_ALIGNMENT);
+        sidebar.add(logo);
+        sidebar.add(Box.createVerticalStrut(40));
+
+        JButton navHistory = createNavButton("1. Transaction History");
+        JButton navWithdraw = createNavButton("2. Withdraw Cash");
+        JButton navDeposit = createNavButton("3. Deposit Funds");
+        JButton navTransfer = createNavButton("4. Transfer Capital");
+        JButton navLogout = createNavButton("5. Quit System");
+        navLogout.setForeground(new Color(255, 99, 71));
+
+        sidebar.add(navHistory);
+        sidebar.add(Box.createVerticalStrut(15));
+        sidebar.add(navWithdraw);
+        sidebar.add(Box.createVerticalStrut(15));
+        sidebar.add(navDeposit);
+        sidebar.add(Box.createVerticalStrut(15));
+        sidebar.add(navTransfer);
+        sidebar.add(Box.createVerticalGlue());
+        sidebar.add(navLogout);
+
+        subCardLayout = new CardLayout();
+        contentArea = new JPanel(subCardLayout);
+        contentArea.setBackground(Color.WHITE);
+
+        JPanel historyView = buildHistoryView();
+        JPanel withdrawView = buildWithdrawView();
+        JPanel depositView = buildDepositView();
+        JPanel transferView = buildTransferView();
+
+        contentArea.add(historyView, "HISTORY");
+        contentArea.add(withdrawView, "WITHDRAW");
+        contentArea.add(depositView, "DEPOSIT");
+        contentArea.add(transferView, "TRANSFER");
+
+        add(sidebar, BorderLayout.WEST);
+        add(contentArea, BorderLayout.CENTER);
+
+        navHistory.addActionListener(e -> {
+            refreshHistoryGrid();
+            subCardLayout.show(contentArea, "HISTORY");
+        });
+        navWithdraw.addActionListener(e -> {
+            updateGlobalBalanceHeader();
+            subCardLayout.show(contentArea, "WITHDRAW");
+        });
+        navDeposit.addActionListener(e -> {
+            updateGlobalBalanceHeader();
+            subCardLayout.show(contentArea, "DEPOSIT");
+        });
+        navTransfer.addActionListener(e -> {
+            updateGlobalBalanceHeader();
+            subCardLayout.show(contentArea, "TRANSFER");
+        });
+        navLogout.addActionListener(e -> app.logout());
+    }
+
+    private JButton createNavButton(String text) {
+        JButton btn = new JButton(text);
+        btn.setMaximumSize(new Dimension(240, 45));
+        btn.setFont(new Font("Courier New", Font.BOLD, 14));
+        btn.setBackground(new Color(45, 61, 52));
+        btn.setForeground(Color.WHITE);
+        btn.setFocusPainted(false);
+        btn.setBorderPainted(false);
+        btn.setContentAreaFilled(true);
+        btn.setOpaque(true);
+        btn.setAlignmentX(Component.CENTER_ALIGNMENT);
+        btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+
+        btn.addMouseListener(new java.awt.event.MouseAdapter() {
+            public void mouseEntered(java.awt.event.MouseEvent evt) {
+                btn.setBackground(new Color(57, 255, 20));
+                btn.setForeground(Color.BLACK);
+            }
+            public void mouseExited(java.awt.event.MouseEvent evt) {
+                btn.setBackground(new Color(45, 61, 52));
+                btn.setForeground(Color.WHITE);
+            }
+        });
+        return btn;
+    }
+
+    private void styleInputBox(JTextField f) {
+        f.setBackground(new Color(240, 245, 242));
+        f.setForeground(Color.BLACK);
+        f.setCaretColor(Color.BLACK);
+        f.setFont(new Font("Courier New", Font.BOLD, 18));
+        f.setBorder(BorderFactory.createLineBorder(new Color(30, 41, 35), 2));
+    }
+
+    private void updateGlobalBalanceHeader() {
+        balanceValueLabel.setText(String.format("₹%.2f", app.getBalance()));
+    }
+
+    private JPanel createFunctionalHeader(String labelText) {
+        JPanel headerPanel = new JPanel(new BorderLayout());
+        headerPanel.setBackground(Color.WHITE);
+
+        JLabel title = new JLabel(labelText);
+        title.setFont(new Font("Impact", Font.PLAIN, 24));
+        title.setForeground(new Color(30, 41, 35));
+
+        JPanel balCard = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        balCard.setBackground(new Color(30, 41, 35));
+        balCard.setBorder(BorderFactory.createEmptyBorder(6, 18, 6, 18));
+
+        JLabel balanceLabel = new JLabel("LEDGER BALANCE: ");
+        balanceLabel.setForeground(Color.WHITE);
+        balanceLabel.setFont(new Font("Arial Black", Font.PLAIN, 11));
+
+        balanceValueLabel = new JLabel(String.format("₹%.2f", app.getBalance()));
+        balanceValueLabel.setForeground(new Color(57, 255, 20));
+        balanceValueLabel.setFont(new Font("Courier New", Font.BOLD, 16));
+
+        balCard.add(balanceLabel);
+        balCard.add(balanceValueLabel);
+
+        headerPanel.add(title, BorderLayout.WEST);
+        headerPanel.add(balCard, BorderLayout.EAST);
+        headerPanel.setBorder(BorderFactory.createEmptyBorder(0, 0, 25, 0));
+        return headerPanel;
+    }
+
+    // =========================================================
+    // 3. OPERATION MODULE: TRANSACTION HISTORY AUDIT
+    // =========================================================
+    private JPanel buildHistoryView() {
+        JPanel panel = new JPanel(new BorderLayout());
+        panel.setBackground(Color.WHITE);
+        panel.setBorder(BorderFactory.createEmptyBorder(30, 40, 30, 40));
+
+        panel.add(createFunctionalHeader("SYSTEM TRANSACTION LOGS AUDIT"), BorderLayout.NORTH);
+
+        String[] headers = {"Log Timestamp", "Activity Descriptor", "Transaction Amount", "Running Balance"};
+        tableModel = new DefaultTableModel(headers, 0);
+        txTable = new JTable(tableModel);
+        txTable.setRowHeight(30);
+
+        txTable.setBackground(Color.WHITE);
+        txTable.setForeground(Color.BLACK);
+        txTable.setGridColor(new Color(220, 225, 222));
+        txTable.setFont(new Font("Courier New", Font.PLAIN, 14));
+
+        JTableHeader header = txTable.getTableHeader();
+        header.setBackground(new Color(30, 41, 35));
+        header.setForeground(Color.WHITE);
+        header.setFont(new Font("Arial Black", Font.PLAIN, 12));
+
+        JScrollPane scrollPane = new JScrollPane(txTable);
+        scrollPane.getViewport().setBackground(Color.WHITE);
+        scrollPane.setBorder(BorderFactory.createLineBorder(new Color(30, 41, 35)));
+
+        panel.add(scrollPane, BorderLayout.CENTER);
+        refreshHistoryGrid();
+        return panel;
+    }
+
+    private void refreshHistoryGrid() {
+        tableModel.setRowCount(0);
+        for (String[] log : app.getTransactionHistory()) {
+            tableModel.addRow(log);
+        }
+    }
+
+    // =========================================================
+    // 4. OPERATION MODULE: CASH WITHDRAWAL
+    // =========================================================
+    private JPanel buildWithdrawView() {
+        JPanel panel = new JPanel(new BorderLayout());
+        panel.setBackground(Color.WHITE);
+        panel.setBorder(BorderFactory.createEmptyBorder(30, 40, 30, 40));
+
+        panel.add(createFunctionalHeader("DEBIT DISPENSATION UTILITY"), BorderLayout.NORTH);
+
+        JPanel body = new JPanel(new GridBagLayout());
+        body.setBackground(Color.WHITE);
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.insets = new Insets(12, 12, 12, 12);
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+
+        JLabel label = new JLabel("ENTER DESIRED WITHDRAWAL VOLUME (₹):");
+        label.setForeground(Color.BLACK);
+        label.setFont(new Font("Arial Black", Font.PLAIN, 13));
+
+        JTextField amtField = new JTextField(15);
+        styleInputBox(amtField);
+
+        JButton actionBtn = new JButton("EXECUTE WITHDRAWAL");
+        actionBtn.setFont(new Font("Arial Black", Font.PLAIN, 14));
+        actionBtn.setBackground(new Color(200, 30, 30));
+        actionBtn.setForeground(Color.WHITE);
+        actionBtn.setBorderPainted(false);
+        actionBtn.setContentAreaFilled(true);
+        actionBtn.setOpaque(true);
+        actionBtn.setPreferredSize(new Dimension(300, 50));
+        actionBtn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+
+        gbc.gridx = 0; gbc.gridy = 0; body.add(label, gbc);
+        gbc.gridy = 1; body.add(amtField, gbc);
+        gbc.gridy = 2; body.add(actionBtn, gbc);
+
+        panel.add(body, BorderLayout.CENTER);
+
+        actionBtn.addActionListener(e -> {
+            try {
+                double val = Double.parseDouble(amtField.getText().trim());
+                if (app.executeWithdraw(val)) {
+                    JOptionPane.showMessageDialog(panel, "Withdrawal Authorized! Balance updated successfully.", "Transaction Clear", JOptionPane.INFORMATION_MESSAGE);
+                    updateGlobalBalanceHeader();
+                    amtField.setText("");
+                } else {
+                    JOptionPane.showMessageDialog(panel, "Transaction Denied: Account limits breached or invalid format.", "Execution Fault", JOptionPane.ERROR_MESSAGE);
+                }
+            } catch (Exception ex) {
+                JOptionPane.showMessageDialog(panel, "Please parse proper numerical entries.", "Formatting Fault", JOptionPane.WARNING_MESSAGE);
+            }
+        });
+
+        return panel;
+    }
+
+    // =========================================================
+    // 5. OPERATION MODULE: ASSET DEPOSIT
+    // =========================================================
+    private JPanel buildDepositView() {
+        JPanel panel = new JPanel(new BorderLayout());
+        panel.setBackground(Color.WHITE);
+        panel.setBorder(BorderFactory.createEmptyBorder(30, 40, 30, 40));
+
+        panel.add(createFunctionalHeader("CREDIT RECORD INGESTION UTILITY"), BorderLayout.NORTH);
+
+        JPanel body = new JPanel(new GridBagLayout());
+        body.setBackground(Color.WHITE);
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.insets = new Insets(12, 12, 12, 12);
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+
+        JLabel label = new JLabel("SPECIFY CASH VOLUME ASSIGNMENT FOR DEPOSIT (₹):");
+        label.setForeground(Color.BLACK);
+        label.setFont(new Font("Arial Black", Font.PLAIN, 13));
+
+        JTextField amtField = new JTextField(15);
+        styleInputBox(amtField);
+
+        JButton actionBtn = new JButton("EXECUTE VALUE DEPOSIT");
+        actionBtn.setFont(new Font("Arial Black", Font.PLAIN, 14));
+        actionBtn.setBackground(new Color(34, 139, 34));
+        actionBtn.setForeground(Color.WHITE);
+        actionBtn.setBorderPainted(false);
+        actionBtn.setContentAreaFilled(true);
+        actionBtn.setOpaque(true);
+        actionBtn.setPreferredSize(new Dimension(300, 50));
+        actionBtn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+
+        gbc.gridx = 0; gbc.gridy = 0; body.add(label, gbc);
+        gbc.gridy = 1; body.add(amtField, gbc);
+        gbc.gridy = 2; body.add(actionBtn, gbc);
+
+        panel.add(body, BorderLayout.CENTER);
+
+        actionBtn.addActionListener(e -> {
+            try {
+                double val = Double.parseDouble(amtField.getText().trim());
+                if (val > 0) {
+                    app.executeDeposit(val);
+                    JOptionPane.showMessageDialog(panel, "Valuables accepted. Core database parameters verified.", "Credit Success", JOptionPane.INFORMATION_MESSAGE);
+                    updateGlobalBalanceHeader();
+                    amtField.setText("");
+                } else {
+                    JOptionPane.showMessageDialog(panel, "Minimum deposit criteria parameters unfulfilled.", "Logic Fault", JOptionPane.WARNING_MESSAGE);
+                }
+            } catch (Exception ex) {
+                JOptionPane.showMessageDialog(panel, "Please check format layout configurations.", "Error", JOptionPane.WARNING_MESSAGE);
+            }
+        });
+
+        return panel;
+    }
+
+    // =========================================================
+    // 6. OPERATION MODULE: WIRE CAPITAL TRANSFER
+    // =========================================================
+    private JPanel buildTransferView() {
+        JPanel panel = new JPanel(new BorderLayout());
+        panel.setBackground(Color.WHITE);
+        panel.setBorder(BorderFactory.createEmptyBorder(30, 40, 30, 40));
+
+        panel.add(createFunctionalHeader("SECURE WIRE ROUTING DISPATCH"), BorderLayout.NORTH);
+
+        JPanel body = new JPanel(new GridLayout(3, 2, 25, 30));
+        body.setBackground(Color.WHITE);
+        body.setBorder(BorderFactory.createEmptyBorder(40, 50, 40, 50));
+
+        JLabel l1 = new JLabel("TARGET ACCOUNT ROUTING ID (Use 9998887771):");
+        l1.setForeground(Color.BLACK); l1.setFont(new Font("Arial Black", Font.PLAIN, 11));
+        JTextField targetField = new JTextField(); styleInputBox(targetField);
+
+        JLabel l2 = new JLabel("TOTAL REMITTANCE VOLUME ENVELOPE (₹):");
+        l2.setForeground(Color.BLACK); l2.setFont(new Font("Arial Black", Font.PLAIN, 11));
+        JTextField amtField = new JTextField(); styleInputBox(amtField);
+
+        JButton actionBtn = new JButton("AUTHORIZE WIRE REMITTANCE");
+        actionBtn.setFont(new Font("Arial Black", Font.PLAIN, 13));
+        actionBtn.setBackground(new Color(0, 102, 204));
+        actionBtn.setForeground(Color.WHITE);
+        actionBtn.setBorderPainted(false);
+        actionBtn.setContentAreaFilled(true);
+        actionBtn.setOpaque(true);
+        actionBtn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+
+        body.add(l1); body.add(targetField);
+        body.add(l2); body.add(amtField);
+        body.add(new JLabel("")); body.add(actionBtn);
+
+        panel.add(body, BorderLayout.CENTER);
+
+        actionBtn.addActionListener(e -> {
+            try {
+                String account = targetField.getText().trim();
+                double val = Double.parseDouble(amtField.getText().trim());
+                if (app.executeTransfer(account, val)) {
+                    JOptionPane.showMessageDialog(panel, "Wire dispatch successfully sent across routing network nodes.", "Remittance Confirmed", JOptionPane.INFORMATION_MESSAGE);
+                    updateGlobalBalanceHeader();
+                    targetField.setText("");
+                    amtField.setText("");
+                } else {
+                    JOptionPane.showMessageDialog(panel, "Transfer Rejected: Verify target account credentials or parameters.", "Remittance Error", JOptionPane.ERROR_MESSAGE);
+                }
+            } catch (Exception ex) {
+                JOptionPane.showMessageDialog(panel, "Formatting evaluation error detected on numerical fields.", "Error", JOptionPane.WARNING_MESSAGE);
+            }
+        });
+
+        return panel;
+    }
+}
